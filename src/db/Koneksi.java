@@ -5,8 +5,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class Koneksi {
-    private static final String URL =
-        "jdbc:mysql://localhost:3306/javaangler_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    private static final String URL ="jdbc:mysql://localhost:3306/javaangler_db";
     private static final String USER = "root";
     private static final String PASS = "";
 
