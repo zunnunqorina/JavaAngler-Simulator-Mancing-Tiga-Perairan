@@ -23,6 +23,7 @@ public class FrameUtama extends JFrame {
     private final PanelMenu panelMenu;
     private final PanelPilihLokasi panelLokasi;
     private final PanelMancing panelMancing;
+    private final PanelSetup panelSetup;
     private final PanelInventori panelInventori;
 
     public FrameUtama() {
@@ -32,11 +33,13 @@ public class FrameUtama extends JFrame {
         panelMenu = new PanelMenu(this);
         panelLokasi = new PanelPilihLokasi(this);
         panelMancing = new PanelMancing(this);
+        panelSetup = new PanelSetup(this);
         panelInventori = new PanelInventori(this);
 
         isi.add(panelMenu, "menu");
         isi.add(panelLokasi, "lokasi");
         isi.add(panelMancing, "mancing");
+        isi.add(panelSetup, "setup");
         isi.add(panelInventori, "inventori");
         add(isi);
 
@@ -72,6 +75,7 @@ public class FrameUtama extends JFrame {
         if (nama.equals("menu")) panelMenu.perbarui();
         else if (nama.equals("lokasi")) panelLokasi.perbarui();
         else if (nama.equals("inventori")) panelInventori.perbarui();
+        else if (nama.equals("setup")) panelSetup.perbarui();
         kartu.show(isi, nama);
     }
 
@@ -81,6 +85,7 @@ public class FrameUtama extends JFrame {
     }
 
     public Pemain getPemain() { return pemain; }
+    public void setPemain(Pemain pemain) { this.pemain = pemain; }
     public ExecutorService getExecutor() { return executor; }
 
     public void keluar() {

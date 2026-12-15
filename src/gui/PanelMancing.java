@@ -1,62 +1,191 @@
 package gui;
 
 import db.TangkapanDAO;
+import game.MancingListener;
+import game.SesiMancing;
 import model.Ikan;
+import model.Keranjang;
 import model.Lokasi;
 import model.Pemain;
 import model.PenuhException;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.KeyEvent;
 import java.sql.SQLException;
 
-public class PanelMancing extends JPanel {
+public class PanelMancing extends JPanel implements MancingListener {
     private final FrameUtama frame;
-    private Lokasi lokasi;
+    private SesiMancing sesi;
+    private boolean spasiTertahan = false; 
+
     private final JLabel judul = new JLabel("", SwingConstants.CENTER);
+    private final JLabel status = new JLabel(" ", SwingConstants.CENTER);
+    private final JProgressBar barTarikan = new JProgressBar(0, 100);
+    private final JProgressBar barBenang = new JProgressBar(0, 100);
     private final JTextArea info = new JTextArea();
-    private final JButton btnTangkap = new JButton("Tangkap Ikan (uji)");
+    private final JButton btnLempar = new JButton("Lempar Kail");
+    private final JButton btnInventori = new JButton("Inventori");
+    private final JButton btnLokasi = new JButton("Ganti Lokasi");
 
     public PanelMancing(FrameUtama frame) {
         this.frame = frame;
         setLayout(new BorderLayout(10, 10));
 
         judul.setFont(judul.getFont().deriveFont(Font.BOLD, 22f));
+        status.setFont(status.getFont().deriveFont(Font.BOLD, 15f));
+
+        barTarikan.setStringPainted(true);
+        barTarikan.setBorder(BorderFactory.createTitledBorder("Tarikan (tekan Spasi berulang kali)"));
+        barBenang.setStringPainted(true);
+        barBenang.setBorder(BorderFactory.createTitledBorder("Ketahanan benang"));
+
         info.setEditable(false);
+        info.setFocusable(false);
         info.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
 
-        JButton btnInventori = new JButton("Inventori");
-        JButton btnLokasi = new JButton("Ganti Lokasi");
-        btnTangkap.addActionListener(e -> tangkap());
-        btnInventori.addActionListener(e -> frame.tampil("inventori"));
-        btnLokasi.addActionListener(e -> frame.tampil("lokasi"));
+        // Tombol tidak boleh mengambil fokus, kalau tidak Spasi akan "menekan" tombol itu
+        btnLempar.setFocusable(false);
+        btnInventori.setFocusable(false);
+        btnLokasi.setFocusable(false);
+        btnLempar.addActionListener(e -> lempar());
+        btnInventori.addActionListener(e -> pergi("inventori"));
+        btnLokasi.addActionListener(e -> pergi("lokasi"));
+
+        JPanel atas = new JPanel(new GridLayout(2, 1));
+        atas.add(judul);
+        atas.add(status);
+
+        JPanel bar = new JPanel(new GridLayout(2, 1, 0, 5));
+        bar.add(barTarikan);
+        bar.add(barBenang);
+
+        JPanel tengah = new JPanel(new BorderLayout(5, 5));
+        tengah.add(bar, BorderLayout.NORTH);
+        tengah.add(new JScrollPane(info), BorderLayout.CENTER);
 
         JPanel bawah = new JPanel(new FlowLayout());
-        bawah.add(btnTangkap);
+        bawah.add(btnLempar);
         bawah.add(btnInventori);
         bawah.add(btnLokasi);
 
-        add(judul, BorderLayout.NORTH);
-        add(new JScrollPane(info), BorderLayout.CENTER);
+        add(atas, BorderLayout.NORTH);
+        add(tengah, BorderLayout.CENTER);
         add(bawah, BorderLayout.SOUTH);
+
+        pasangKeyBinding();
     }
 
+    private void pasangKeyBinding() {
+        InputMap im = getInputMap(WHEN_IN_FOCUSED_WINDOW);
+        ActionMap am = getActionMap();
+        im.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, false), "spasiTekan");
+        im.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0, true), "spasiLepas");
+        am.put("spasiTekan", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (!spasiTertahan) {
+                    spasiTertahan = true;
+                    if (sesi != null) {
+                        sesi.tarik();
+                    }
+                }
+            }
+        });
+        am.put("spasiLepas", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                spasiTertahan = false;
+            }
+        });
+    }
+
+    /** Dipanggil FrameUtama.mulaiMancing(lokasi) tiap pemain memilih lokasi. */
     public void mulai(Lokasi lokasi) {
-        this.lokasi = lokasi;
+        if (sesi != null) {
+            sesi.batal();
+        }
+        this.sesi = new SesiMancing(lokasi, frame.getPemain(), this);
         judul.setText("Lokasi: " + lokasi.getNama());
-        info.setText("Tekan \"Tangkap Ikan (uji)\".\n"
-                   + "Mancing real-time (thread) dibuat bagian E.");
-        btnTangkap.setEnabled(true);
+        resetTampilan();
     }
 
-    private void tangkap() {
-        Pemain pemain = frame.getPemain();
-        if (pemain.getKeranjang().isPenuh()) {
-            JOptionPane.showMessageDialog(this, "Keranjang penuh. Jual atau simpan ikan di Inventori dulu.");
+    private void resetTampilan() {
+        status.setText("Tekan \"Lempar Kail\" untuk mulai.");
+        barTarikan.setValue(0);
+        barBenang.setValue(100);
+        info.setText("");
+        btnLempar.setEnabled(true);
+        spasiTertahan = false;
+    }
+
+    private void lempar() {
+        if (sesi == null) {
             return;
         }
-        Ikan ikan = lokasi.munculkanIkan(pemain.getJoran(), pemain.getUmpan());  // polimorfisme
-        btnTangkap.setEnabled(false);
+        if (frame.getPemain().getKeranjang().isPenuh()) {
+            JOptionPane.showMessageDialog(this,
+                "Keranjang penuh. Jual atau simpan ikan di Inventori dulu.");
+            return;
+        }
+        btnLempar.setEnabled(false);      
+        info.setText("");
+        sesi.lempar();
+    }
+
+    /** Pindah layar */
+    private void pergi(String layar) {
+        if (sesi != null) {
+            sesi.batal();                
+        }
+        resetTampilan();
+        frame.tampil(layar);
+    }
+
+    // ------------------------------------------------------------------
+    // MancingListener (semua dipanggil di EDT)
+    // ------------------------------------------------------------------
+
+    @Override
+    public void onMenunggu() {
+        status.setText("Menunggu sambaran...");
+        barTarikan.setValue(0);
+        barBenang.setValue(100);
+    }
+
+    @Override
+    public void onIkanMenyambar(Ikan ikan) {
+        status.setText("IKAN MENYAMBAR! Tekan Spasi berulang kali!");
+    }
+
+    @Override
+    public void onProgresTarikan(int persen) {
+        barTarikan.setValue(persen);
+    }
+
+    @Override
+    public void onProgresBenang(int persen) {
+        barBenang.setValue(persen);
+    }
+
+    @Override
+    public void onIkanLepas(Ikan ikan) {
+        status.setText("Ikan lepas... coba lempar lagi.");
+        btnLempar.setEnabled(true);
+    }
+
+    @Override
+    public void onBenangPutus(Ikan ikan) {
+        status.setText("Benang putus! Joranmu kurang kuat untuk ikan ini.");
+        btnLempar.setEnabled(true);
+    }
+
+    @Override
+    public void onIkanTertangkap(Ikan ikan) {
+        status.setText("Tertangkap! Menyimpan...");
+        Pemain pemain = frame.getPemain();
+        // Akses database di thread terpisah (executor milik FrameUtama), hasilnya kembali lewat invokeLater
         frame.getExecutor().submit(() -> {
             try {
                 new TangkapanDAO().simpan(ikan, pemain);
@@ -66,13 +195,15 @@ public class PanelMancing extends JPanel {
                     } catch (PenuhException e) {
                         JOptionPane.showMessageDialog(this, e.getMessage());
                     }
+                    status.setText("Tertangkap: " + ikan.getNama() + "!");
                     tampilkan(ikan);
-                    btnTangkap.setEnabled(true);
+                    btnLempar.setEnabled(true);
                 });
             } catch (SQLException e) {
                 SwingUtilities.invokeLater(() -> {
                     JOptionPane.showMessageDialog(this, "Gagal menyimpan ikan:\n" + e.getMessage());
-                    btnTangkap.setEnabled(true);
+                    status.setText("Gagal menyimpan ikan.");
+                    btnLempar.setEnabled(true);
                 });
             }
         });
@@ -86,13 +217,9 @@ public class PanelMancing extends JPanel {
         sb.append("Berat      : ").append(ikan.getBerat()).append(" kg\n");
         sb.append("Panjang    : ").append(ikan.getPanjang()).append(" cm\n");
         sb.append("Harga jual : ").append(FrameUtama.rupiah(ikan.getHargaJual())).append('\n');
-        sb.append("Poin       : ").append(ikan.hitungPoin()).append('\n');
-        sb.append("Pola tarik : ");
-        for (int i = 0; i < 8; i++) {
-            sb.append(ikan.kekuatanTarik()).append(' ');   // beda tiap perairan
-        }
-        sb.append("\n\nKeranjang  : ").append(frame.getPemain().getKeranjang().ukuran())
-          .append('/').append(model.Keranjang.MAX_KERANJANG);
+        sb.append("Poin       : ").append(ikan.hitungPoin()).append('\n');   // polimorfisme
+        sb.append("\nKeranjang  : ").append(frame.getPemain().getKeranjang().ukuran())
+          .append('/').append(Keranjang.MAX_KERANJANG);
         info.setText(sb.toString());
     }
 }
