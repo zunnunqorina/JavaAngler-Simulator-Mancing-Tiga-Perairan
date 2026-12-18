@@ -18,7 +18,7 @@ import java.sql.SQLException;
 public class PanelMancing extends JPanel implements MancingListener {
     private final FrameUtama frame;
     private SesiMancing sesi;
-    private boolean spasiTertahan = false; 
+    private boolean spasiTertahan = false;
 
     private final JLabel judul = new JLabel("", SwingConstants.CENTER);
     private final JLabel status = new JLabel(" ", SwingConstants.CENTER);
@@ -28,6 +28,7 @@ public class PanelMancing extends JPanel implements MancingListener {
     private final JButton btnLempar = new JButton("Lempar Kail");
     private final JButton btnInventori = new JButton("Inventori");
     private final JButton btnLokasi = new JButton("Ganti Lokasi");
+    private final JButton btnTarik = new JButton("Tarik");
 
     public PanelMancing(FrameUtama frame) {
         this.frame = frame;
@@ -37,7 +38,7 @@ public class PanelMancing extends JPanel implements MancingListener {
         status.setFont(status.getFont().deriveFont(Font.BOLD, 15f));
 
         barTarikan.setStringPainted(true);
-        barTarikan.setBorder(BorderFactory.createTitledBorder("Tarikan (tekan Spasi berulang kali)"));
+        barTarikan.setBorder(BorderFactory.createTitledBorder("Tarikan"));
         barBenang.setStringPainted(true);
         barBenang.setBorder(BorderFactory.createTitledBorder("Ketahanan benang"));
 
@@ -49,6 +50,11 @@ public class PanelMancing extends JPanel implements MancingListener {
         btnLempar.setFocusable(false);
         btnInventori.setFocusable(false);
         btnLokasi.setFocusable(false);
+        btnTarik.setFocusable(false);
+        btnTarik.setEnabled(false);
+        btnTarik.addActionListener(e -> {
+            if (sesi != null) {sesi.tarik(); }
+        });
         btnLempar.addActionListener(e -> lempar());
         btnInventori.addActionListener(e -> pergi("inventori"));
         btnLokasi.addActionListener(e -> pergi("lokasi"));
@@ -61,17 +67,20 @@ public class PanelMancing extends JPanel implements MancingListener {
         bar.add(barTarikan);
         bar.add(barBenang);
 
-        JPanel tengah = new JPanel(new BorderLayout(5, 5));
-        tengah.add(bar, BorderLayout.NORTH);
-        tengah.add(new JScrollPane(info), BorderLayout.CENTER);
+        JPanel tombol = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        tombol.add(btnLempar);
+        tombol.add(btnInventori);
+        tombol.add(btnLokasi);
+        tombol.add(btnTarik);
 
-        JPanel bawah = new JPanel(new FlowLayout());
-        bawah.add(btnLempar);
-        bawah.add(btnInventori);
-        bawah.add(btnLokasi);
+        // Susunan: status di atas, area hasil di tengah, bar dan tombol di bawah
+        JPanel bawah = new JPanel(new BorderLayout(0, 8));
+        bawah.add(bar, BorderLayout.NORTH);
+        bawah.add(tombol, BorderLayout.SOUTH);
 
+        setBorder(BorderFactory.createEmptyBorder(12, 40, 12, 40));
         add(atas, BorderLayout.NORTH);
-        add(tengah, BorderLayout.CENTER);
+        add(new JScrollPane(info), BorderLayout.CENTER);
         add(bawah, BorderLayout.SOUTH);
 
         pasangKeyBinding();
@@ -101,7 +110,7 @@ public class PanelMancing extends JPanel implements MancingListener {
         });
     }
 
-    /** Dipanggil FrameUtama.mulaiMancing(lokasi) tiap pemain memilih lokasi. */
+    // Dipanggil FrameUtama.mulaiMancing(lokasi) tiap pemain memilih lokasi.
     public void mulai(Lokasi lokasi) {
         if (sesi != null) {
             sesi.batal();
@@ -117,6 +126,7 @@ public class PanelMancing extends JPanel implements MancingListener {
         barBenang.setValue(100);
         info.setText("");
         btnLempar.setEnabled(true);
+        btnTarik.setEnabled(false);
         spasiTertahan = false;
     }
 
@@ -134,7 +144,7 @@ public class PanelMancing extends JPanel implements MancingListener {
         sesi.lempar();
     }
 
-    /** Pindah layar */
+    // Pindah layar
     private void pergi(String layar) {
         if (sesi != null) {
             sesi.batal();                
@@ -156,7 +166,8 @@ public class PanelMancing extends JPanel implements MancingListener {
 
     @Override
     public void onIkanMenyambar(Ikan ikan) {
-        status.setText("IKAN MENYAMBAR! Tekan Spasi berulang kali!");
+        status.setText("IKAN MENYAMBAR! Tekan Spasi atau Tarik berulang kali!");
+        btnTarik.setEnabled(true);
     }
 
     @Override
@@ -173,16 +184,19 @@ public class PanelMancing extends JPanel implements MancingListener {
     public void onIkanLepas(Ikan ikan) {
         status.setText("Ikan lepas... coba lempar lagi.");
         btnLempar.setEnabled(true);
+        btnTarik.setEnabled(false);
     }
 
     @Override
     public void onBenangPutus(Ikan ikan) {
         status.setText("Benang putus! Joranmu kurang kuat untuk ikan ini.");
         btnLempar.setEnabled(true);
+        btnTarik.setEnabled(false);
     }
 
     @Override
     public void onIkanTertangkap(Ikan ikan) {
+        btnTarik.setEnabled(false);
         status.setText("Tertangkap! Menyimpan...");
         Pemain pemain = frame.getPemain();
         // Akses database di thread terpisah (executor milik FrameUtama), hasilnya kembali lewat invokeLater

@@ -10,24 +10,29 @@ import java.util.ArrayList;
 
 public class PanelPilihLokasi extends JPanel {
     private final FrameUtama frame;
-    private final JPanel daftarTombol = new JPanel(new GridLayout(0, 1, 10, 10));
+    private final JPanel daftarTombol = new JPanel(new GridLayout(1, 0, 16, 0));   // satu baris, tombol besar
 
     public PanelPilihLokasi(FrameUtama frame) {
         this.frame = frame;
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout());
+        setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
 
         JLabel judul = new JLabel("Pilih Lokasi Memancing", SwingConstants.CENTER);
         judul.setFont(judul.getFont().deriveFont(Font.BOLD, 22f));
 
-        JButton btnKembali = new JButton("Kembali");
-        btnKembali.addActionListener(e -> frame.tampil("menu"));
+        daftarTombol.setBorder(BorderFactory.createEmptyBorder(60, 40, 60, 40));
 
-        JPanel tengah = new JPanel(new FlowLayout());
-        tengah.add(daftarTombol);
+        JButton btnInventori = new JButton("Inventori");
+        JButton btnMenu = new JButton("Menu");
+        btnInventori.addActionListener(e -> frame.tampil("inventori"));
+        btnMenu.addActionListener(e -> frame.tampil("menu"));
+        JPanel bawah = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
+        bawah.add(btnInventori);
+        bawah.add(btnMenu);
 
         add(judul, BorderLayout.NORTH);
-        add(tengah, BorderLayout.CENTER);
-        add(btnKembali, BorderLayout.SOUTH);
+        add(daftarTombol, BorderLayout.CENTER);
+        add(bawah, BorderLayout.SOUTH);
     }
 
     public void perbarui() {
@@ -45,7 +50,8 @@ public class PanelPilihLokasi extends JPanel {
     private void isiTombol(ArrayList<Lokasi> daftar) {
         daftarTombol.removeAll();
         for (Lokasi lokasi : daftar) {
-            JButton tombol = new JButton(lokasi.getNama() + "  (" + lokasi.getDaftarJenis().size() + " jenis ikan)");
+            JButton tombol = new JButton(lokasi.getNama());          // hanya nama lokasi
+            tombol.setFont(tombol.getFont().deriveFont(Font.BOLD, 18f));
             tombol.addActionListener(e -> frame.mulaiMancing(lokasi));
             daftarTombol.add(tombol);
         }

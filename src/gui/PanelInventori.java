@@ -65,7 +65,7 @@ public class PanelInventori extends JPanel {
         btnJual.addActionListener(e -> jual(false));
         btnJualSemua.addActionListener(e -> jual(true));
         btnKoleksi.addActionListener(e -> simpanKoleksi());
-        btnKembali.addActionListener(e -> frame.tampil("menu"));
+        btnKembali.addActionListener(e -> frame.tampil("lokasi"));
     }
 
     public void perbarui() {
