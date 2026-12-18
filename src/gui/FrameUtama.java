@@ -58,10 +58,7 @@ public class FrameUtama extends JFrame {
     private void muatPemain() {
         try {
             PemainDAO dao = new PemainDAO();
-            pemain = dao.ambilTerakhir();
-            if (pemain == null) {
-                pemain = dao.buatPemainUji();
-            }
+            pemain = dao.ambilTerakhir();      // null = belum ada save, menu menampilkan Play
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(null,
                 "Gagal terhubung ke database:\n" + e.getMessage()

@@ -48,11 +48,19 @@ public class PemainDAO {
         throw new SQLException("Pemain gagal disimpan");
     }
 
-    public Pemain buatPemainUji() throws SQLException {
-        ArrayList<Joran> joran = new JoranDAO().getAll();
-        ArrayList<Umpan> umpan = new UmpanDAO().getAll();
-        Pemain pemain = new Pemain(0, "Pemain Uji", 0, joran.get(0), umpan.get(0));
-        simpan(pemain);
-        return pemain;
+    // New Game: hapus semua progres dalam satu transaksi
+    public void hapusSemua() throws SQLException {
+        try (Connection c = Koneksi.getConnection()) {
+            c.setAutoCommit(false);
+            try (Statement s = c.createStatement()) {
+                s.executeUpdate("DELETE FROM akuarium");
+                s.executeUpdate("DELETE FROM sesi_mancing");
+                s.executeUpdate("DELETE FROM pemain");
+                c.commit();
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
+        }
     }
 }
