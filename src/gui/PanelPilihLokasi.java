@@ -52,7 +52,7 @@ public class PanelPilihLokasi extends JPanel {
         for (Lokasi lokasi : daftar) {
             JButton tombol = new JButton(lokasi.getNama());          // hanya nama lokasi
             tombol.setFont(tombol.getFont().deriveFont(Font.BOLD, 18f));
-            tombol.addActionListener(e -> frame.mulaiMancing(lokasi));
+            tombol.addActionListener(e -> frame.pilihLokasi(lokasi));
             daftarTombol.add(tombol);
         }
         daftarTombol.revalidate();
