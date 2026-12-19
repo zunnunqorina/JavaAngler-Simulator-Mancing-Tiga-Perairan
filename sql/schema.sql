@@ -2,7 +2,7 @@ CREATE DATABASE IF NOT EXISTS javaangler_db CHARACTER SET utf8mb4;
 USE javaangler_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS akuarium, sesi_mancing, pemain, jenis_ikan, lokasi, umpan, joran;
+DROP TABLE IF EXISTS akuarium, sesi_mancing, pemain_joran, pemain_umpan, pemain, jenis_ikan, lokasi, umpan, joran;
 SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE joran (
@@ -11,14 +11,16 @@ CREATE TABLE joran (
   level INT NOT NULL,
   kekuatan INT NOT NULL,
   ketahanan INT NOT NULL,
-  hoki INT NOT NULL
+  hoki INT NOT NULL,
+  harga INT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE umpan (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(30) NOT NULL,
   kecepatan_gigit DOUBLE NOT NULL,
-  bonus_bintang INT NOT NULL
+  bonus_bintang INT NOT NULL,
+  harga INT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE lokasi (
@@ -49,6 +51,22 @@ CREATE TABLE pemain (
   FOREIGN KEY (id_umpan) REFERENCES umpan(id)
 );
 
+CREATE TABLE pemain_joran (
+  id_pemain INT NOT NULL,
+  id_joran INT NOT NULL,
+  PRIMARY KEY (id_pemain, id_joran),
+  FOREIGN KEY (id_pemain) REFERENCES pemain(id) ON DELETE CASCADE,
+  FOREIGN KEY (id_joran) REFERENCES joran(id)
+);
+
+CREATE TABLE pemain_umpan (
+  id_pemain INT NOT NULL,
+  id_umpan INT NOT NULL,
+  PRIMARY KEY (id_pemain, id_umpan),
+  FOREIGN KEY (id_pemain) REFERENCES pemain(id) ON DELETE CASCADE,
+  FOREIGN KEY (id_umpan) REFERENCES umpan(id)
+);
+
 CREATE TABLE sesi_mancing (
   id INT AUTO_INCREMENT PRIMARY KEY,
   id_pemain INT NOT NULL,
@@ -72,15 +90,15 @@ CREATE TABLE akuarium (
 );
 
 -- Data awal
-INSERT INTO joran (nama, level, kekuatan, ketahanan, hoki) VALUES
-  ('Bambu', 1, 1, 10, 1),
-  ('Fiber', 3, 3, 20, 3),
-  ('Carbon', 5, 5, 30, 5);
+INSERT INTO joran (nama, level, kekuatan, ketahanan, hoki, harga) VALUES
+  ('Bambu', 1, 1, 10, 1, 0),
+  ('Carbon', 3, 3, 20, 3, 60000),
+  ('Poseidon', 5, 5, 30, 5, 120000);
 
-INSERT INTO umpan (nama, kecepatan_gigit, bonus_bintang) VALUES
-  ('Cacing', 1.0, 0),
-  ('Lumut', 1.2, 0),
-  ('Udang', 1.5, 1);
+INSERT INTO umpan (nama, kecepatan_gigit, bonus_bintang, harga) VALUES
+  ('Cacing', 1.0, 0, 0),
+  ('Lumut', 1.2, 0, 30000),
+  ('Udang', 1.5, 1, 60000);
 
 INSERT INTO lokasi (nama) VALUES ('Sungai'), ('Danau'), ('Laut');
 
