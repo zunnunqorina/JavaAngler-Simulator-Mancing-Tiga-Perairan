@@ -30,8 +30,18 @@ public class UmpanDAO {
         }
     }
 
+    public Umpan getDefault() throws SQLException {
+        String sql = "SELECT * FROM umpan ORDER BY harga, id LIMIT 1";
+        try (Connection c = Koneksi.getConnection();
+             Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery(sql)) {
+            return rs.next() ? buat(rs) : null;
+        }
+    }
+
     private Umpan buat(ResultSet rs) throws SQLException {
         return new Umpan(rs.getInt("id"), rs.getString("nama"),
-                         rs.getDouble("kecepatan_gigit"), rs.getInt("bonus_bintang"));
+                         rs.getDouble("kecepatan_gigit"), rs.getInt("bonus_bintang"),
+                         rs.getInt("harga"));
     }
 }
