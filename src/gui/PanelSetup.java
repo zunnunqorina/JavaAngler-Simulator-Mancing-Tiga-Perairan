@@ -16,123 +16,71 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
 import java.awt.*;
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.Enumeration;
 
 /**
- * Setup awal pemain baru: isi nama, pilih joran, pilih umpan.
+ * Setup awal pemain baru: buat nama lalu langsung pilih lokasi.
  */
 public class PanelSetup extends JPanel {
     public static final int MAX_NAMA = 20;
-    private static final String DATA = "data";
-    
+
     private final FrameUtama frame;
 
     private final JTextField fieldNama = new JTextField(MAX_NAMA);
     private final JLabel labelHitung = new JLabel("0/" + MAX_NAMA);
-    private final JPanel panelJoran = new JPanel(new GridLayout(0, 1, 0, 4));
-    private final JPanel panelUmpan = new JPanel(new GridLayout(0, 1, 0, 4));
-    private final JLabel labelError = new JLabel(" ");
-    private final JButton btnMulai = new JButton("Mulai Bermain");
+    private final JLabel labelError = new JLabel(" ", SwingConstants.CENTER);
+    private final JButton btnMulai = new JButton("Lanjut");
     private final JButton btnKembali = new JButton("Kembali");
-
-    private ButtonGroup grupJoran = new ButtonGroup();
-    private ButtonGroup grupUmpan = new ButtonGroup();
 
     public PanelSetup(FrameUtama frame) {
         this.frame = frame;
         setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        setBorder(BorderFactory.createEmptyBorder(24, 20, 24, 20));
 
         JLabel judul = new JLabel("Pemain Baru", SwingConstants.CENTER);
-        judul.setFont(judul.getFont().deriveFont(Font.BOLD, 22f));
+        judul.setFont(judul.getFont().deriveFont(Font.BOLD, 24f));
 
-        // Nama: dibatasi 20 karakter 
+        // Nama: dibatasi 20 karakter
         ((AbstractDocument) fieldNama.getDocument()).setDocumentFilter(new BatasPanjang(MAX_NAMA));
         fieldNama.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent e) { perbaruiHitung(); }
             @Override public void removeUpdate(DocumentEvent e) { perbaruiHitung(); }
             @Override public void changedUpdate(DocumentEvent e) { perbaruiHitung(); }
         });
-        fieldNama.addActionListener(e -> mulai());     // Enter = Mulai
+        fieldNama.addActionListener(e -> mulai());     // Enter = Lanjut
 
-        JPanel barisNama = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel barisNama = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 8));
         barisNama.setBorder(BorderFactory.createTitledBorder("Nama pemain"));
         barisNama.add(fieldNama);
         barisNama.add(labelHitung);
 
-        panelJoran.setBorder(BorderFactory.createTitledBorder("Pilih joran"));
-        panelUmpan.setBorder(BorderFactory.createTitledBorder("Pilih umpan"));
-
         labelError.setForeground(new Color(0xB00020));
 
+        JPanel kotak = new JPanel(new GridBagLayout());
         JPanel form = new JPanel();
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        barisNama.setAlignmentX(Component.CENTER_ALIGNMENT);
+        labelError.setAlignmentX(Component.CENTER_ALIGNMENT);
         form.add(barisNama);
-        form.add(Box.createVerticalStrut(8));
-        form.add(panelJoran);
-        form.add(Box.createVerticalStrut(8));
-        form.add(panelUmpan);
-        form.add(Box.createVerticalStrut(8));
+        form.add(Box.createVerticalStrut(10));
         form.add(labelError);
+        kotak.add(form);
 
         btnMulai.addActionListener(e -> mulai());
         btnKembali.addActionListener(e -> frame.tampil("menu"));
-        JPanel bawah = new JPanel(new FlowLayout());
+        JPanel bawah = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
         bawah.add(btnMulai);
         bawah.add(btnKembali);
 
         add(judul, BorderLayout.NORTH);
-        add(form, BorderLayout.CENTER);
+        add(kotak, BorderLayout.CENTER);
         add(bawah, BorderLayout.SOUTH);
     }
 
     public void perbarui() {
         fieldNama.setText("");
         labelError.setText(" ");
-        btnMulai.setEnabled(false);          // aktif lagi setelah data selesai dimuat
-        frame.getExecutor().submit(() -> {
-            try {
-                ArrayList<Joran> joran = new JoranDAO().getAll();
-                ArrayList<Umpan> umpan = new UmpanDAO().getAll();
-                SwingUtilities.invokeLater(() -> isiPilihan(joran, umpan));
-            } catch (SQLException e) {
-                SwingUtilities.invokeLater(() ->
-                    tampilError("Gagal memuat joran dan umpan: " + e.getMessage()));
-            }
-        });
-    }
-
-    private void isiPilihan(ArrayList<Joran> daftarJoran, ArrayList<Umpan> daftarUmpan) {
-        panelJoran.removeAll();
-        panelUmpan.removeAll();
-        grupJoran = new ButtonGroup();       // grup baru: tidak ada yang terpilih
-        grupUmpan = new ButtonGroup();
-
-        for (Joran j : daftarJoran) {
-            JRadioButton r = new JRadioButton(String.format(
-                "%s  (Level %d | Kekuatan %d | Ketahanan %d | Hoki %d)",
-                j.getNama(), j.getLevel(), j.getKekuatan(), j.getKetahanan(), j.getHoki()));
-            r.putClientProperty(DATA, j);
-            grupJoran.add(r);
-            panelJoran.add(r);
-        }
-        for (Umpan u : daftarUmpan) {
-            JRadioButton r = new JRadioButton(String.format(
-                "%s  (Kecepatan gigit x%.1f | Bonus bintang +%d)",
-                u.getNama(), u.getKecepatanGigit(), u.getBonusBintang()));
-            r.putClientProperty(DATA, u);
-            grupUmpan.add(r);
-            panelUmpan.add(r);
-        }
-        panelJoran.revalidate();
-        panelJoran.repaint();
-        panelUmpan.revalidate();
-        panelUmpan.repaint();
-        btnMulai.setEnabled(!daftarJoran.isEmpty() && !daftarUmpan.isEmpty());
-        if (daftarJoran.isEmpty() || daftarUmpan.isEmpty()) {
-            tampilError("Data joran atau umpan kosong. Jalankan sql/schema.sql.");
-        }
+        btnMulai.setEnabled(true);
+        SwingUtilities.invokeLater(fieldNama::requestFocusInWindow);
     }
 
     // ------------------------------------------------------------------
@@ -152,22 +100,12 @@ public class PanelSetup extends JPanel {
 
     private void mulai() {
         if (!btnMulai.isEnabled()) {
-            return;                           // sedang menyimpan atau data belum dimuat
+            return;                           // sedang menyimpan
         }
         String galat = validasiNama(fieldNama.getText());
         if (galat != null) {
             tampilError(galat);
             fieldNama.requestFocusInWindow();
-            return;
-        }
-        Joran joran = (Joran) pilihan(grupJoran);
-        if (joran == null) {
-            tampilError("Pilih salah satu joran.");
-            return;
-        }
-        Umpan umpan = (Umpan) pilihan(grupUmpan);
-        if (umpan == null) {
-            tampilError("Pilih salah satu umpan.");
             return;
         }
 
@@ -177,8 +115,17 @@ public class PanelSetup extends JPanel {
         labelError.setText("Menyimpan...");
         frame.getExecutor().submit(() -> {
             try {
-                Pemain pemain = new Pemain(0, nama, 0, joran, umpan);
-                new PemainDAO().simpan(pemain);    // mengisi id dari database
+                Joran joranAwal = new JoranDAO().getDefault();
+                Umpan umpanAwal = new UmpanDAO().getDefault();
+                if (joranAwal == null || umpanAwal == null) {
+                    SwingUtilities.invokeLater(() -> {
+                        tampilError("Data joran atau umpan kosong. Jalankan sql/schema.sql.");
+                        btnMulai.setEnabled(true);
+                    });
+                    return;
+                }
+                Pemain pemain = new Pemain(0, nama, 0, joranAwal, umpanAwal);
+                new PemainDAO().simpan(pemain);    // mengisi id dari database & unlock item awal
                 SwingUtilities.invokeLater(() -> {
                     frame.setPemain(pemain);
                     frame.tampil("lokasi");
@@ -190,17 +137,6 @@ public class PanelSetup extends JPanel {
                 });
             }
         });
-    }
-
-    private Object pilihan(ButtonGroup grup) {
-        Enumeration<AbstractButton> semua = grup.getElements();
-        while (semua.hasMoreElements()) {
-            AbstractButton b = semua.nextElement();
-            if (b.isSelected()) {
-                return b.getClientProperty(DATA);
-            }
-        }
-        return null;
     }
 
     private void tampilError(String pesan) {

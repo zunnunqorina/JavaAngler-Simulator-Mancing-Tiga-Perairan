@@ -19,9 +19,12 @@ public class FrameUtama extends JFrame {
     private final JPanel isi = new JPanel(kartu);
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private Pemain pemain;
+    private Lokasi lokasiTerpilih;
 
     private final PanelMenu panelMenu;
     private final PanelPilihLokasi panelLokasi;
+    private final PanelPilihJoran panelJoran;
+    private final PanelPilihUmpan panelUmpan;
     private final PanelMancing panelMancing;
     private final PanelSetup panelSetup;
     private final PanelInventori panelInventori;
@@ -32,18 +35,22 @@ public class FrameUtama extends JFrame {
 
         panelMenu = new PanelMenu(this);
         panelLokasi = new PanelPilihLokasi(this);
+        panelJoran = new PanelPilihJoran(this);
+        panelUmpan = new PanelPilihUmpan(this);
         panelMancing = new PanelMancing(this);
         panelSetup = new PanelSetup(this);
         panelInventori = new PanelInventori(this);
 
         isi.add(panelMenu, "menu");
         isi.add(panelLokasi, "lokasi");
+        isi.add(panelJoran, "joran");
+        isi.add(panelUmpan, "umpan");
         isi.add(panelMancing, "mancing");
         isi.add(panelSetup, "setup");
         isi.add(panelInventori, "inventori");
         add(isi);
 
-        setSize(820, 520);
+        setSize(960, 540);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
@@ -71,16 +78,25 @@ public class FrameUtama extends JFrame {
     public void tampil(String nama) {
         if (nama.equals("menu")) panelMenu.perbarui();
         else if (nama.equals("lokasi")) panelLokasi.perbarui();
+        else if (nama.equals("joran")) panelJoran.perbarui();
+        else if (nama.equals("umpan")) panelUmpan.perbarui();
         else if (nama.equals("inventori")) panelInventori.perbarui();
         else if (nama.equals("setup")) panelSetup.perbarui();
         kartu.show(isi, nama);
     }
 
+    public void pilihLokasi(Lokasi lokasi) {
+        this.lokasiTerpilih = lokasi;
+        tampil("joran");
+    }
+
     public void mulaiMancing(Lokasi lokasi) {
+        this.lokasiTerpilih = lokasi;
         panelMancing.mulai(lokasi);
         tampil("mancing");
     }
 
+    public Lokasi getLokasiTerpilih() { return lokasiTerpilih; }
     public Pemain getPemain() { return pemain; }
     public void setPemain(Pemain pemain) { this.pemain = pemain; }
     public ExecutorService getExecutor() { return executor; }
